@@ -2754,7 +2754,22 @@ const auPills = list => (list && list.length) ? list.map(r =>
   "<span class='rpill au' data-rid='" + esc(r.id) + "' title='" + esc(r.name) + " \u2014 acting up overnight'>" +
   "<b class='sh'>AU</b><span class='nm'>" + esc(r.name) + "</span>" + (r.airway ? "<i class='aw'>A</i>" : "") + "</span>").join("") : "";
 
+/* RESIDENTS ONLY ONCE THE BOARD HAS PUBLISHED THEM (Ali, 25 Nov 2026: "make sure that the junior
+   allocations don't show up on the consultant site until their Friday ... publishing time"). The
+   board writes next week on Tuesday and shows it from publishDay/publishHour (Friday 07:00 unless
+   the rota team change it in its Settings), so this page stops at the same edge. */
+function residentsPublishedTo(){
+  const rules = (data && data.rules) || {};
+  const num = (v, d) => (v === undefined || v === null || v === "" || !isFinite(+v)) ? d : +v;
+  const pubDay = num(rules.publishDay, 4), pubHour = num(rules.publishHour, 7);
+  const now = new Date(), dow = (now.getDay() + 6) % 7;
+  const mon = new Date(now); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - dow);
+  const out = dow > pubDay || (dow === pubDay && now.getHours() >= pubHour);
+  mon.setDate(mon.getDate() + (out ? 13 : 6));
+  return mon.getFullYear() + "-" + String(mon.getMonth() + 1).padStart(2, "0") + "-" + String(mon.getDate()).padStart(2, "0");
+}
 function juniorsFor(dateISO){
+  if (dateISO > residentsPublishedTo()) return null;
   const wk = (data.weeks || {})[mondayOf(dateISO)];
   if (!wk) return null;
   const di = (new Date(dateISO + "T12:00:00").getDay() + 6) % 7;
